@@ -1,0 +1,21 @@
+<div class="page-header flex items-center justify-between">
+  <div>
+    <h1>New Research</h1>
+    <p class="text-dim">Kick off a new intelligence pipeline</p>
+  </div>
+  <%= link_to "Back", dashboard_research_queries_path, class: "btn btn-secondary btn-sm" %>
+</div>
+
+<div class="card" style="max-width: 640px;">
+  <%= form_with(model: @query, url: dashboard_research_queries_path) do |f| %>
+    <div class="form-group">
+      <%= f.label :topic, "Topic" %>
+      <%= f.text_field :topic, placeholder: "e.g. AI wellness communities", autofocus: true %>
+      <% if @query.errors[:topic].any? %>
+        <p class="text-red text-xs mt-1"><%= @query.errors[:topic].first %></p>
+      <% end %>
+    </div>
+
+    <%= f.submit "Start Research", class: "btn btn-primary" %>
+  <% end %>
+</div>

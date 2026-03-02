@@ -1,4 +1,38 @@
-<div class="page-header">
-  <h1>Research Queries</h1>
-  <p class="text-dim">Growth intelligence pipeline</p>
+<div class="page-header flex items-center justify-between">
+  <div>
+    <h1>Research Queries</h1>
+    <p class="text-dim">Growth intelligence pipeline</p>
+  </div>
+  <%= link_to "New Research", new_dashboard_research_query_path, class: "btn btn-primary btn-sm" %>
 </div>
+
+<% if @queries.any? %>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Topic</th>
+          <th>Status</th>
+          <th>Groups Found</th>
+          <th>Created At</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @queries.each do |query| %>
+          <tr>
+            <td><%= query.topic %></td>
+            <td><span class="badge badge-<%= query.status %>"><%= query.status %></span></td>
+            <td><%= query.results_summary&.dig("groups_analyzed") || "—" %></td>
+            <td class="text-dim text-xs"><%= query.created_at.strftime("%Y-%m-%d %H:%M") %></td>
+            <td><%= link_to "View", dashboard_research_query_path(query), class: "btn btn-secondary btn-sm" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="card">
+    <p class="text-dim">No research queries yet.</p>
+  </div>
+<% end %>

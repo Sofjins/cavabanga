@@ -1,0 +1,81 @@
+<div class="page-header flex items-center justify-between">
+  <div>
+    <h1><%= @query.topic %></h1>
+    <div class="flex items-center gap-1 mt-1">
+      <span class="badge badge-<%= @query.status %>"><%= @query.status %></span>
+      <span class="text-dim text-xs"><%= @query.created_at.strftime("%Y-%m-%d %H:%M") %></span>
+    </div>
+  </div>
+  <%= link_to "Back", dashboard_research_queries_path, class: "btn btn-secondary btn-sm" %>
+</div>
+
+<% if @query.results_summary.present? %>
+  <div class="stats-grid mb-3">
+    <div class="stat-card">
+      <span class="stat-number"><%= @query.results_summary["groups_analyzed"] || 0 %></span>
+      <span class="stat-label">Groups Analyzed</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-number"><%= @query.results_summary["total_messages"] || 0 %></span>
+      <span class="stat-label">Total Messages</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-number"><%= @query.results_summary["members_profiled"] || 0 %></span>
+      <span class="stat-label">Members Profiled</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-number"><%= @query.results_summary["bot_percentage"] || "0%" %></span>
+      <span class="stat-label">Bot Percentage</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-number"><%= @query.results_summary["avg_engagement"] || "0.0" %></span>
+      <span class="stat-label">Avg Engagement</span>
+    </div>
+  </div>
+<% end %>
+
+<div class="section-header">
+  <h2>Discovered Groups</h2>
+  <span class="text-dim text-xs"><%= @groups.count %> groups</span>
+</div>
+
+<% if @groups.any? %>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Member Count</th>
+          <th>Engagement Score</th>
+          <th>Growth Score</th>
+          <th>Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @groups.each do |group| %>
+          <tr>
+            <td>
+              <%= link_to group.name.presence || group.vox_group_id, dashboard_group_path(group) %>
+            </td>
+            <td><%= group.member_count || "—" %></td>
+            <td><%= group.engagement_score&.round(2) || "—" %></td>
+            <td><%= group.growth_score&.round(2) || "—" %></td>
+            <td><span class="text-dim"><%= group.group_type || "—" %></span></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="card">
+    <p class="text-dim">No groups discovered yet.</p>
+  </div>
+<% end %>
+
+<div class="mt-2 flex items-center gap-2">
+  <% if @query.completed? %>
+    <%= link_to "View Analysis", dashboard_research_query_analysis_path(@query), class: "btn btn-primary btn-sm" %>
+  <% else %>
+    <a href="#" class="btn btn-secondary btn-sm text-dim">Analysis (pending)</a>
+  <% end %>
+</div>
