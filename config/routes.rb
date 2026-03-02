@@ -2,6 +2,16 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
   get "ping" => "health#ping"
 
+  namespace :dashboard do
+    resources :research_queries, only: [:index, :new, :create, :show] do
+      resource :analysis, only: [:show]
+    end
+    resources :groups, only: [:show]
+    resources :reports, only: [:index, :show]
+  end
+
+  root "dashboard/research_queries#index"
+
   namespace :api do
     namespace :v1 do
       # Users
