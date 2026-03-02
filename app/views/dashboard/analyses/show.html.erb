@@ -1,0 +1,309 @@
+<div class="page-header flex items-center justify-between">
+  <div>
+    <h1><%= @query.topic %></h1>
+    <div class="flex items-center gap-1 mt-1">
+      <span class="badge badge-<%= @query.status %>"><%= @query.status %></span>
+      <span class="text-dim text-xs">Analysis Report</span>
+    </div>
+  </div>
+  <%= link_to "Back", dashboard_research_query_path(@query), class: "btn btn-secondary btn-sm" %>
+</div>
+
+<%# ── Section 1: Content Analysis ── %>
+
+<div class="section-header">
+  <h2>Content Analysis</h2>
+</div>
+
+<div class="stats-grid mb-3">
+  <div class="stat-card">
+    <span class="stat-number"><%= number_with_delimiter(@content[:total_messages]) %></span>
+    <span class="stat-label">Total Messages</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-number"><%= @content[:avg_message_length]&.to_i || "—" %></span>
+    <span class="stat-label">Avg Message Length</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-number"><%= @content[:high_engagement_messages].size %></span>
+    <span class="stat-label">Top Engagement</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-number"><%= @content[:top_words].size %></span>
+    <span class="stat-label">Unique Keywords</span>
+  </div>
+</div>
+
+<% if @content[:top_words].any? %>
+  <div class="card mb-3">
+    <div class="card-header">
+      <span class="card-title">Top Keywords</span>
+      <span class="text-dim text-xs"><%= @content[:top_words].size %> words</span>
+    </div>
+    <% max_count = @content[:top_words].values.first.to_f %>
+    <div class="flex items-center gap-1" style="flex-wrap: wrap;">
+      <% @content[:top_words].each do |word, count| %>
+        <% ratio = max_count > 0 ? count / max_count : 0 %>
+        <% font_size = (0.65 + ratio * 0.85).round(2) %>
+        <% opacity = (0.4 + ratio * 0.6).round(2) %>
+        <span class="badge badge-running" style="font-size: <%= font_size %>rem; opacity: <%= opacity %>; text-transform: none; letter-spacing: 0;">
+          <%= word %>
+          <span class="text-dim" style="font-size: 0.6rem; margin-left: 0.2rem;"><%= count %></span>
+        </span>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+
+<% if @content[:high_engagement_messages].any? %>
+  <div class="section-header">
+    <h2>High-Engagement Messages</h2>
+    <span class="text-dim text-xs"><%= @content[:high_engagement_messages].size %> messages</span>
+  </div>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Content</th>
+          <th>Score</th>
+          <th>Reactions</th>
+          <th>Posted At</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @content[:high_engagement_messages].first(10).each do |msg| %>
+          <tr>
+            <td><%= truncate(msg[:content].to_s, length: 120) %></td>
+            <td>
+              <% score = msg[:score]&.round(2) %>
+              <% if score && score > 5 %>
+                <span class="text-accent"><%= score %></span>
+              <% else %>
+                <span class="text-dim"><%= score || "—" %></span>
+              <% end %>
+            </td>
+            <td class="text-dim"><%= msg[:reactions] || 0 %></td>
+            <td class="text-dim text-xs">
+              <% if msg[:posted_at].present? %>
+                <%= msg[:posted_at].strftime("%Y-%m-%d %H:%M") %>
+              <% else %>
+                —
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+
+<%# ── Section 2: Timing Analysis ── %>
+
+<div class="section-header mt-3">
+  <h2>Timing Analysis</h2>
+</div>
+
+<% if @timing[:best_posting_windows].any? %>
+  <div class="card mb-3">
+    <div class="card-header">
+      <span class="card-title">Best Posting Windows</span>
+      <span class="text-dim text-xs">by avg engagement</span>
+    </div>
+    <% @timing[:best_posting_windows].each_with_index do |(hour, avg), idx| %>
+      <div class="flex items-center gap-2" style="margin-bottom: 0.5rem;">
+        <span class="text-accent" style="width: 2.5rem; text-align: right; font-size: 0.85rem;"><%= sprintf("%02d:00", hour) %></span>
+        <div style="flex: 1; background: var(--surface2); border-radius: 4px; height: 6px; overflow: hidden;">
+          <% max_avg = @timing[:best_posting_windows].values.first.to_f %>
+          <% bar_pct = max_avg > 0 ? ((avg.to_f / max_avg) * 100).round(1) : 0 %>
+          <div style="width: <%= bar_pct %>%; height: 100%; background: var(--accent); border-radius: 4px;"></div>
+        </div>
+        <span class="text-dim text-xs" style="width: 3.5rem;"><%= avg&.round(2) %> avg</span>
+        <% if idx == 0 %>
+          <span class="badge badge-completed">best</span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+<div class="card mb-3">
+  <div class="card-header">
+    <span class="card-title">Hourly Activity Heatmap</span>
+    <span class="text-dim text-xs">hours 00–23</span>
+  </div>
+  <% hourly = @timing[:posting_by_hour] %>
+  <% max_hourly = hourly.values.max.to_f %>
+  <div class="heatmap-grid">
+    <% (0..23).each do |h| %>
+      <% count = hourly[h] || 0 %>
+      <% level = if max_hourly > 0
+                   pct = count / max_hourly
+                   if pct > 0.75 then 4
+                   elsif pct > 0.5 then 3
+                   elsif pct > 0.25 then 2
+                   elsif pct > 0 then 1
+                   else 0
+                   end
+                 else 0
+                 end %>
+      <div class="heatmap-cell" data-level="<%= level %>" title="<%= sprintf('%02d:00', h) %> — <%= count %> messages"></div>
+    <% end %>
+  </div>
+  <div class="flex" style="justify-content: space-between; margin-top: 0.3rem;">
+    <% (0..23).each do |h| %>
+      <span class="text-dim" style="font-size: 0.45rem; text-align: center; flex: 1;"><%= sprintf('%02d', h) %></span>
+    <% end %>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header">
+    <span class="card-title">Daily Distribution</span>
+    <span class="text-dim text-xs">posts by day of week</span>
+  </div>
+  <% day_names = %w[Sun Mon Tue Wed Thu Fri Sat] %>
+  <% daily = @timing[:posting_by_day] %>
+  <% max_daily = daily.values.max.to_f %>
+  <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem;">
+    <% (0..6).each do |dow| %>
+      <% count = daily[dow] || 0 %>
+      <% level = if max_daily > 0
+                   pct = count / max_daily
+                   if pct > 0.75 then 4
+                   elsif pct > 0.5 then 3
+                   elsif pct > 0.25 then 2
+                   elsif pct > 0 then 1
+                   else 0
+                   end
+                 else 0
+                 end %>
+      <div style="text-align: center;">
+        <div class="heatmap-cell" data-level="<%= level %>" style="width: 100%; aspect-ratio: 1;" title="<%= day_names[dow] %> — <%= count %> messages"></div>
+        <span class="text-dim" style="font-size: 0.6rem; display: block; margin-top: 0.2rem;"><%= day_names[dow] %></span>
+        <span class="text-accent" style="font-size: 0.65rem;"><%= number_with_delimiter(count) %></span>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<%# ── Section 3: Audience Profile ── %>
+
+<div class="section-header mt-3">
+  <h2>Audience Profile</h2>
+</div>
+
+<% total_all = @audience[:total_profiled] + @audience[:bot_count] %>
+<% bot_pct = total_all > 0 ? ((@audience[:bot_count].to_f / total_all) * 100).round(1) : 0 %>
+
+<div class="stats-grid mb-3">
+  <div class="stat-card">
+    <span class="stat-number"><%= number_with_delimiter(@audience[:total_profiled]) %></span>
+    <span class="stat-label">Humans Profiled</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-number text-red"><%= number_with_delimiter(@audience[:bot_count]) %></span>
+    <span class="stat-label">Bots Detected</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-number text-orange"><%= bot_pct %>%</span>
+    <span class="stat-label">Bot Percentage</span>
+  </div>
+  <% compass = @audience[:political_compass] %>
+  <% if compass[:sample_size] > 0 %>
+    <div class="stat-card">
+      <span class="stat-number text-pink"><%= compass[:avg_left_right] || "—" %></span>
+      <span class="stat-label">Avg Left/Right</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-number text-pink"><%= compass[:avg_auth_lib] || "—" %></span>
+      <span class="stat-label">Avg Auth/Lib</span>
+    </div>
+  <% end %>
+</div>
+
+<% if @audience[:top_interests].any? %>
+  <div class="card mb-3">
+    <div class="card-header">
+      <span class="card-title">Top Interests</span>
+      <span class="text-dim text-xs"><%= @audience[:top_interests].size %> categories</span>
+    </div>
+    <% max_interest = @audience[:top_interests].values.first.to_f %>
+    <% @audience[:top_interests].each do |interest, count| %>
+      <div class="flex items-center gap-2" style="margin-bottom: 0.4rem;">
+        <span class="text-dim" style="width: 10rem; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="<%= interest %>"><%= interest %></span>
+        <div style="flex: 1; background: var(--surface2); border-radius: 4px; height: 6px; overflow: hidden;">
+          <% bar_pct = max_interest > 0 ? ((count.to_f / max_interest) * 100).round(1) : 0 %>
+          <div style="width: <%= bar_pct %>%; height: 100%; background: var(--accent2); border-radius: 4px;"></div>
+        </div>
+        <span class="text-dim text-xs" style="width: 2rem; text-align: right;"><%= count %></span>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+  <% if @audience[:languages].any? %>
+    <div class="card" style="margin-bottom: 0;">
+      <div class="card-header">
+        <span class="card-title">Languages</span>
+        <span class="text-dim text-xs"><%= @audience[:languages].size %></span>
+      </div>
+      <% @audience[:languages].first(10).each do |lang, count| %>
+        <div class="flex items-center justify-between" style="margin-bottom: 0.3rem;">
+          <span class="text-dim text-sm"><%= lang %></span>
+          <span class="badge badge-running"><%= count %></span>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @audience[:locations].any? %>
+    <div class="card" style="margin-bottom: 0;">
+      <div class="card-header">
+        <span class="card-title">Locations</span>
+        <span class="text-dim text-xs"><%= @audience[:locations].size %> countries</span>
+      </div>
+      <% @audience[:locations].first(10).each do |country, count| %>
+        <div class="flex items-center justify-between" style="margin-bottom: 0.3rem;">
+          <span class="text-dim text-sm"><%= country %></span>
+          <span class="badge badge-running"><%= count %></span>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @audience[:age_ranges].any? %>
+    <div class="card" style="margin-bottom: 0;">
+      <div class="card-header">
+        <span class="card-title">Age Ranges</span>
+      </div>
+      <% @audience[:age_ranges].each do |range, count| %>
+        <div class="flex items-center justify-between" style="margin-bottom: 0.3rem;">
+          <span class="text-dim text-sm"><%= range %></span>
+          <span class="badge badge-pending"><%= count %></span>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<% if @audience[:political_compass][:sample_size] > 0 %>
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Political Compass</span>
+      <span class="text-dim text-xs"><%= @audience[:political_compass][:sample_size] %> profiles sampled</span>
+    </div>
+    <div class="flex items-center gap-2" style="flex-wrap: wrap;">
+      <div style="background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 1rem;">
+        <span class="text-dim text-xs">Left/Right</span>
+        <span class="stat-number text-pink" style="font-size: 1.2rem; display: block;"><%= @audience[:political_compass][:avg_left_right] || "N/A" %></span>
+        <span class="text-dim text-xs">-1.0 left → +1.0 right</span>
+      </div>
+      <div style="background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 1rem;">
+        <span class="text-dim text-xs">Auth/Lib</span>
+        <span class="stat-number text-pink" style="font-size: 1.2rem; display: block;"><%= @audience[:political_compass][:avg_auth_lib] || "N/A" %></span>
+        <span class="text-dim text-xs">-1.0 lib → +1.0 auth</span>
+      </div>
+    </div>
+  </div>
+<% end %>
