@@ -1,0 +1,14 @@
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --text: #e0e0e8;
+  --accent: #00d4ff;
+}
+body {
+  font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
+  background: var(--bg);
+  color: var(--text);
+  margin: 0;
+  padding: 2rem;
+}
+.container { max-width: 1200px; margin: 0 auto; }

@@ -29,6 +29,12 @@ gem "thruster", require: false
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 gem "rack-cors"
 
+# Asset pipeline and frontend
+gem "propshaft"
+gem "turbo-rails"
+gem "stimulus-rails"
+gem "importmap-rails"
+
 # HTTP client for VOX-LAB API
 gem "faraday"
 
