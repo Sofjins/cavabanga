@@ -88,7 +88,7 @@ class Growth::GroupHarvesterTest < ActiveSupport::TestCase
   test "merges ai analytics into group metadata" do
     stub_client = build_stub_client(
       group_data: { "name" => "Test", "description" => nil, "members_count" => 100, "type" => "public" },
-      ai_data: { "sentiment" => "positive", "topics" => ["crypto"] }
+      ai_data: { "sentiment" => "positive", "topics" => [ "crypto" ] }
     )
 
     Growth::GroupHarvester.new(@group, client: stub_client).call

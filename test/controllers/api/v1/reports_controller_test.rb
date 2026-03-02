@@ -8,7 +8,7 @@ class Api::V1::ReportsControllerTest < ActionDispatch::IntegrationTest
       research_query_id: query.id,
       report_type: "content_strategy",
       content: "## Strategy\n\nPost daily at 9am UTC",
-      data: { best_hours: [9, 14, 18] }
+      data: { best_hours: [ 9, 14, 18 ] }
     }, as: :json
 
     assert_response :created

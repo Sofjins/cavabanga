@@ -1,0 +1,8 @@
+{
+  "ignored_warnings": [
+    {
+      "fingerprint": "e8c84e41776b2e6cf88664d3de84cab7afae113940004f18a4f04b3ed098920b",
+      "note": "False positive: vox_client.group() is an HTTP API client method, not SQL. The VoxLab::Client#group method calls Faraday GET /groups/:id — no database interaction."
+    }
+  ]
+}

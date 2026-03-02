@@ -3,11 +3,11 @@ Rails.application.routes.draw do
   get "ping" => "health#ping"
 
   namespace :dashboard do
-    resources :research_queries, only: [:index, :new, :create, :show] do
-      resource :analysis, only: [:show]
+    resources :research_queries, only: [ :index, :new, :create, :show ] do
+      resource :analysis, only: [ :show ]
     end
-    resources :groups, only: [:show]
-    resources :reports, only: [:index, :show]
+    resources :groups, only: [ :show ]
+    resources :reports, only: [ :index, :show ]
   end
 
   root "dashboard/research_queries#index"
@@ -42,7 +42,7 @@ Rails.application.routes.draw do
       get "search/raw/:subject", to: "search#raw"
 
       # Reports
-      resources :reports, only: [:create]
+      resources :reports, only: [ :create ]
     end
   end
 end
