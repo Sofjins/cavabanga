@@ -1,0 +1,37 @@
+<div class="page-header flex items-center justify-between">
+  <div>
+    <h1>Analysis Reports</h1>
+    <p class="text-dim">Stored intelligence documents</p>
+  </div>
+</div>
+
+<% if @reports.any? %>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Report Type</th>
+          <th>Research Query</th>
+          <th>Created At</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @reports.each do |report| %>
+          <tr>
+            <td><span class="badge badge-running"><%= report.report_type %></span></td>
+            <td>
+              <%= link_to report.research_query.topic, dashboard_research_query_path(report.research_query) %>
+            </td>
+            <td class="text-dim text-xs"><%= report.created_at.strftime("%Y-%m-%d %H:%M") %></td>
+            <td><%= link_to "View", dashboard_report_path(report), class: "btn btn-secondary btn-sm" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="card">
+    <p class="text-dim">No reports yet.</p>
+  </div>
+<% end %>

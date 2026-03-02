@@ -1,0 +1,47 @@
+<div class="page-header flex items-center justify-between">
+  <div>
+    <h1><%= @report.report_type %></h1>
+    <div class="flex items-center gap-1 mt-1">
+      <%= link_to @report.research_query.topic, dashboard_research_query_path(@report.research_query), class: "text-dim text-xs" %>
+      <span class="text-dim text-xs">·</span>
+      <span class="text-dim text-xs"><%= @report.created_at.strftime("%Y-%m-%d %H:%M") %></span>
+    </div>
+  </div>
+  <%= link_to "Back", dashboard_reports_path, class: "btn btn-secondary btn-sm" %>
+</div>
+
+<% if @report.content.present? %>
+  <div class="section-header">
+    <h2>Content</h2>
+  </div>
+
+  <div class="card">
+    <pre style="white-space: pre-wrap; word-break: break-word;"><%= @report.content %></pre>
+  </div>
+<% end %>
+
+<% if @report.data.present? %>
+  <div class="section-header mt-2">
+    <h2>Data</h2>
+    <span class="text-dim text-xs"><%= @report.data.keys.size %> keys</span>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Key</th>
+          <th>Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @report.data.each do |key, value| %>
+          <tr>
+            <td><code><%= key %></code></td>
+            <td class="text-dim"><%= value %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
