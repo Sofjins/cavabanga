@@ -1,0 +1,144 @@
+<div class="page-header flex items-center justify-between">
+  <div>
+    <h1><%= @group.name.presence || "Group ##{@group.vox_group_id}" %></h1>
+    <div class="flex items-center gap-1 mt-1">
+      <% if @group.group_type.present? %>
+        <span class="badge badge-running"><%= @group.group_type %></span>
+      <% end %>
+      <% if @group.member_count.present? %>
+        <span class="badge badge-completed"><%= number_with_delimiter(@group.member_count) %> members</span>
+      <% end %>
+    </div>
+    <% if @group.description.present? %>
+      <p class="text-dim mt-1"><%= @group.description %></p>
+    <% end %>
+  </div>
+  <%= link_to "Back", dashboard_research_query_path(@group.research_query), class: "btn btn-secondary btn-sm" %>
+</div>
+
+<div class="stats-grid mb-3">
+  <div class="stat-card">
+    <span class="stat-number"><%= @group.engagement_score&.round(2) || "—" %></span>
+    <span class="stat-label">Engagement Score</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-number"><%= @group.growth_score&.round(2) || "—" %></span>
+    <span class="stat-label">Growth Score</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-number"><%= @messages.count %></span>
+    <span class="stat-label">Top Messages</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-number"><%= @members.count %></span>
+    <span class="stat-label">Members Profiled</span>
+  </div>
+</div>
+
+<% if @top_reactions.any? %>
+  <div class="section-header">
+    <h2>Top Reactions</h2>
+    <span class="text-dim text-xs"><%= @top_reactions.size %> emoji</span>
+  </div>
+  <div class="card mb-3">
+    <div class="flex items-center gap-2" style="flex-wrap: wrap;">
+      <% @top_reactions.each do |emoji, count| %>
+        <div style="display: flex; align-items: center; gap: 0.3rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.8rem;">
+          <span style="font-size: 1.2rem;"><%= emoji %></span>
+          <span class="text-accent text-sm"><%= number_with_delimiter(count) %></span>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+
+<div class="section-header">
+  <h2>Top Messages</h2>
+  <span class="text-dim text-xs"><%= @messages.count %> messages</span>
+</div>
+
+<% if @messages.any? %>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Content</th>
+          <th>Reactions</th>
+          <th>Replies</th>
+          <th>Engagement</th>
+          <th>Posted At</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @messages.each do |message| %>
+          <tr>
+            <td><%= truncate(message.content.to_s, length: 100) %></td>
+            <td class="text-dim"><%= message.reaction_count || 0 %></td>
+            <td class="text-dim"><%= message.reply_count || 0 %></td>
+            <td>
+              <% score = message.engagement_score&.round(2) %>
+              <% if score && score > 5 %>
+                <span class="text-accent"><%= score %></span>
+              <% else %>
+                <span class="text-dim"><%= score || "—" %></span>
+              <% end %>
+            </td>
+            <td class="text-dim text-xs">
+              <% if message.posted_at.present? %>
+                <%= message.posted_at.strftime("%Y-%m-%d %H:%M") %>
+              <% else %>
+                —
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="card">
+    <p class="text-dim">No messages recorded.</p>
+  </div>
+<% end %>
+
+<div class="section-header mt-3">
+  <h2>Member Demographics</h2>
+  <span class="text-dim text-xs"><%= @members.count %> profiles</span>
+</div>
+
+<% if @members.any? %>
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem;">
+    <% @members.each do |member| %>
+      <div class="card" style="margin-bottom: 0;">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-dim text-xs">uid:<%= member.vox_user_id %></span>
+          <% if member.is_bot? %>
+            <span class="badge badge-failed">bot</span>
+          <% end %>
+        </div>
+        <% interests = Array(member.interests).first(3) %>
+        <% if interests.any? %>
+          <div class="flex items-center gap-1" style="flex-wrap: wrap; margin-bottom: 0.4rem;">
+            <% interests.each do |interest| %>
+              <span class="badge badge-running"><%= interest %></span>
+            <% end %>
+          </div>
+        <% end %>
+        <% demo = member.demographics || {} %>
+        <% if demo["language"].present? %>
+          <p class="text-xs text-dim">lang: <span class="text-accent"><%= demo["language"] %></span></p>
+        <% end %>
+        <% if demo["location"].present? %>
+          <p class="text-xs text-dim">loc: <span class="text-accent"><%= demo["location"] %></span></p>
+        <% end %>
+        <% if demo["age_range"].present? %>
+          <p class="text-xs text-dim">age: <span class="text-dim"><%= demo["age_range"] %></span></p>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <div class="card">
+    <p class="text-dim">No member profiles linked.</p>
+  </div>
+<% end %>
