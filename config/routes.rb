@@ -40,6 +40,9 @@ Rails.application.routes.draw do
       get "search/users", to: "search#users"
       get "search/text", to: "search#text"
       get "search/raw/:subject", to: "search#raw"
+
+      # Reports
+      resources :reports, only: [:create]
     end
   end
 end
