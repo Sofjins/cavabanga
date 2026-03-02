@@ -1,0 +1,16 @@
+# See https://help.github.com/articles/ignoring-files
+/.bundle
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+/storage/*
+!/storage/.keep
+/tmp/pids/*
+!/tmp/pids/.keep
+.byebug_history
+/config/master.key
+/config/credentials/*.key
+.env
+.env.local
+.env.*.local

@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VOX-LAB API Overview</title>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a2e;
+      --border: #2a2a3e;
+      --text: #e0e0e8;
+      --text-dim: #8888a0;
+      --accent: #00d4ff;
+      --accent2: #7c3aed;
+      --green: #22c55e;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --pink: #ec4899;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    h1 {
+      font-size: 2.5rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+    .subtitle { color: var(--text-dim); font-size: 0.9rem; margin-bottom: 2rem; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 3rem;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.2rem;
+      text-align: center;
+    }
+    .stat-number {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .stat-label { font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em; }
+    .section {
+      margin-bottom: 2.5rem;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-header h2 {
+      font-size: 1.3rem;
+      color: var(--accent);
+    }
+    .tag {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .tag-admin { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+    .tag-users { background: rgba(0,212,255,0.15); color: var(--accent); border: 1px solid rgba(0,212,255,0.3); }
+    .tag-groups { background: rgba(124,58,237,0.15); color: var(--accent2); border: 1px solid rgba(124,58,237,0.3); }
+    .tag-ai { background: rgba(236,72,153,0.15); color: var(--pink); border: 1px solid rgba(236,72,153,0.3); }
+    .tag-search { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+    .tag-tracker { background: rgba(245,158,11,0.15); color: var(--orange); border: 1px solid rgba(245,158,11,0.3); }
+    .endpoint {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 0.75rem;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .endpoint:hover { border-color: var(--accent); }
+    .endpoint-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.8rem 1rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .method {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      min-width: 3.5rem;
+      text-align: center;
+    }
+    .method-get { background: rgba(34,197,94,0.2); color: var(--green); }
+    .method-post { background: rgba(0,212,255,0.2); color: var(--accent); }
+    .path { font-size: 0.85rem; color: var(--text); flex: 1; }
+    .path span { color: var(--orange); }
+    .summary { font-size: 0.75rem; color: var(--text-dim); }
+    .endpoint-body {
+      display: none;
+      padding: 0.8rem 1rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .endpoint.open .endpoint-body { display: block; }
+    .endpoint-body h4 { font-size: 0.75rem; color: var(--accent); margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .endpoint-body p { font-size: 0.8rem; margin-bottom: 0.8rem; color: var(--text-dim); }
+    .code-block {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.8rem;
+      font-size: 0.75rem;
+      overflow-x: auto;
+      margin-bottom: 0.8rem;
+      white-space: pre;
+    }
+    .response-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr 2fr;
+      gap: 0.3rem 1rem;
+      font-size: 0.75rem;
+      margin-bottom: 0.8rem;
+    }
+    .response-fields .field-name { color: var(--accent); }
+    .response-fields .field-type { color: var(--orange); }
+    .response-fields .field-desc { color: var(--text-dim); }
+    .potential {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 0.5rem;
+    }
+    .potential h4 { color: var(--pink); margin-bottom: 0.3rem; font-size: 0.85rem; }
+    .potential p { color: var(--text-dim); font-size: 0.8rem; }
+    .arrow { color: var(--text-dim); font-size: 0.7rem; transition: transform 0.2s; }
+    .endpoint.open .arrow { transform: rotate(90deg); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .toc { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.2rem; margin-bottom: 2rem; }
+    .toc h3 { color: var(--accent); margin-bottom: 0.5rem; font-size: 0.9rem; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.3rem; }
+    .toc a { font-size: 0.8rem; padding: 0.2rem 0; display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>&gt;_ VOX-LAB API</h1>
+    <p class="subtitle">Social Analytics &amp; Intelligence Platform // v0.1.0 // Base URL: https://api.vox-lab.com</p>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-number">51</div><div class="stat-label">Endpoints</div></div>
+      <div class="stat"><div class="stat-number">11</div><div class="stat-label">Categories</div></div>
+      <div class="stat"><div class="stat-number">79</div><div class="stat-label">Data Models</div></div>
+      <div class="stat"><div class="stat-number">3</div><div class="stat-label">Data Sources</div></div>
+    </div>
+
+    <div class="toc">
+      <h3>// Navigation</h3>
+      <div class="toc-grid">
+        <a href="#users">Users (14 endpoints)</a>
+        <a href="#groups">Groups (4 endpoints)</a>
+        <a href="#ai-analytics">AI Analytics (3 endpoints)</a>
+        <a href="#reports">Reports (1 endpoint)</a>
+        <a href="#search">Search (4 endpoints)</a>
+        <a href="#trackers">Trackers (3 endpoints)</a>
+        <a href="#stickers">Stickers (3 endpoints)</a>
+        <a href="#reporter">Reporter (7 endpoints)</a>
+        <a href="#admin">Admin (5 endpoints)</a>
+        <a href="#health">Health (1 endpoint)</a>
+        <a href="#possibilities">What You Can Build</a>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div class="section" id="users">
+      <div class="section-header">
+        <h2>Users</h2>
+        <span class="tag tag-users">14 endpoints</span>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/<span>{user_id}</span>/profile</span>
+          <span class="summary">Full user profile with groups and actions</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns comprehensive profile: alias, name, about, profile picture, account age, group memberships, and recent actions (messages + reactions).</p>
+          <h4>Example Request</h4>
+          <div class="code-block">curl -H "Authorization: Bearer $TOKEN" \
+  https://api.vox-lab.com/users/12345/profile</div>
+          <h4>Response Fields</h4>
+          <div class="response-fields">
+            <span class="field-name">id</span><span class="field-type">integer</span><span class="field-desc">User ID</span>
+            <span class="field-name">alias</span><span class="field-type">string</span><span class="field-desc">Username/handle</span>
+            <span class="field-name">full_name</span><span class="field-type">string</span><span class="field-desc">Display name</span>
+            <span class="field-name">about</span><span class="field-type">string?</span><span class="field-desc">Bio text</span>
+            <span class="field-name">pic</span><span class="field-type">string?</span><span class="field-desc">Profile picture URL</span>
+            <span class="field-name">groups</span><span class="field-type">array</span><span class="field-desc">Group memberships with metadata</span>
+            <span class="field-name">actions</span><span class="field-type">array</span><span class="field-desc">Recent messages and reactions</span>
+          </div>
+          <h4>Potential Use</h4>
+          <p>Build user profile pages, display user cards in dashboards, aggregate user intelligence for CRM-style views.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/<span>{user_id}</span>/compact</span>
+          <span class="summary">Quick user snapshot: gender, language, location, age</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns compact analytics: inferred gender with probability, detected language, location data (countries/cities with probabilities), age estimate, gift counts, registration and first message dates.</p>
+          <h4>Example Request</h4>
+          <div class="code-block">curl -H "Authorization: Bearer $TOKEN" \
+  https://api.vox-lab.com/users/12345/compact</div>
+          <h4>Potential Use</h4>
+          <p>Lightweight user cards, quick demographic lookup, population segmentation, enriching existing user databases.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/<span>{user_id}</span>/activity/hourly</span>
+          <span class="summary">Hourly activity distribution (0-23)</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns message counts per hour (0-23). Reveals when a user is most active.</p>
+          <h4>Example Request</h4>
+          <div class="code-block">curl -H "Authorization: Bearer $TOKEN" \
+  https://api.vox-lab.com/users/12345/activity/hourly</div>
+          <h4>Potential Use</h4>
+          <p>Timezone detection, optimal engagement timing, sleep pattern analysis, bot detection (bots post at uniform hours).</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/<span>{user_id}</span>/activity/weekly</span>
+          <span class="summary">Day-of-week activity distribution</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns message counts per day of week. Shows weekday vs weekend patterns.</p>
+          <h4>Potential Use</h4>
+          <p>Engagement scheduling, content calendar optimization, user behavior profiling.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/<span>{user_id}</span>/activity/total</span>
+          <span class="summary">Total activity across all groups</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns message counts per group. Shows where a user is most active and which communities they participate in.</p>
+          <h4>Potential Use</h4>
+          <p>User interest mapping, community influence scoring, cross-group behavior analysis.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/<span>{user_id}</span>/language</span>
+          <span class="summary">Detected primary language</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns the user's detected primary language (ISO 639-1 code).</p>
+          <h4>Potential Use</h4>
+          <p>Content localization, audience segmentation by language, multi-language support targeting.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/<span>{user_id}</span>/gender</span>
+          <span class="summary">Inferred gender with probability</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns inferred gender (male/female) with confidence probability.</p>
+          <h4>Potential Use</h4>
+          <p>Demographic analytics, audience composition reports, ad targeting research.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/<span>{user_id}</span>/locations</span>
+          <span class="summary">Predicted countries and cities</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns predicted locations: countries and cities, each with probability scores.</p>
+          <h4>Potential Use</h4>
+          <p>Geographic audience mapping, regional content strategy, local market analysis, compliance (geo-restrictions).</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/<span>{user_id}</span>/age</span>
+          <span class="summary">Age range estimate</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Age-gated content, generational marketing, age demographic reporting.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/<span>{user_id}</span>/gifts</span>
+          <span class="summary">Gift history (including NFT gifts)</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Social graph analysis (who gifts whom), engagement scoring, loyalty/VIP identification.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/<span>{user_id}</span>/names</span>
+          <span class="summary">Historical name/alias changes</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Identity tracking, alias correlation, fraud detection, user identity timeline.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/<span>{user_id}</span>/stars_rating</span>
+          <span class="summary">Star rating and level progression</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Gamification, user ranking, engagement leaderboards, reward system integration.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/<span>{user_id}</span>/registration</span>
+          <span class="summary">Account registration date</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Account age verification, cohort analysis, early adopter identification.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/users/username/<span>{username}</span></span>
+          <span class="summary">Resolve username to user ID</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Converts a username/alias to the internal numeric user ID. Essential entry point for all other user endpoints.</p>
+          <h4>Example Request</h4>
+          <div class="code-block">curl -H "Authorization: Bearer $TOKEN" \
+  https://api.vox-lab.com/users/username/johndoe</div>
+          <h4>Potential Use</h4>
+          <p>Username lookup tool, starting point for investigations, API integration where only usernames are known.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- GROUPS -->
+    <div class="section" id="groups">
+      <div class="section-header">
+        <h2>Groups</h2>
+        <span class="tag tag-groups">4 endpoints</span>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/groups/<span>{group_id}</span></span>
+          <span class="summary">Group metadata and details</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns full group info: name, description, aliases, member count, type (CHAT/CHANNEL/PRIVATE), bot info, sticker/emoji sets, verification data.</p>
+          <h4>Potential Use</h4>
+          <p>Community directory, group comparison dashboards, monitoring competitor channels, content source profiling.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/groups/<span>{group_id}</span>/members</span>
+          <span class="summary">List all group members</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Audience overlap analysis, community mapping, influence network discovery, user recruitment targeting.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/groups/<span>{group_id}</span>/messages</span>
+          <span class="summary">Group posts and messages</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Content analysis, topic trending, sentiment analysis pipeline, content moderation, archival.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/groups/<span>{group_id}</span>/posts/<span>{post_id}</span>/reactions</span>
+          <span class="summary">Reaction time series for a post</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns reaction data over time with emoji breakdown. Useful for understanding engagement velocity.</p>
+          <h4>Potential Use</h4>
+          <p>Engagement velocity tracking, viral content detection, A/B testing content performance, reaction sentiment analysis.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI ANALYTICS -->
+    <div class="section" id="ai-analytics">
+      <div class="section-header">
+        <h2>AI Analytics</h2>
+        <span class="tag tag-ai">3 endpoints</span>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/ai_analytics/<span>{subject}</span>/<span>{subject_id}</span></span>
+          <span class="summary">AI-generated analytics report + embeddings</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns AI-generated text report + vector embeddings for users (USER, USER_LIGHT) or groups (GROUP). Embeddings enable similarity search and clustering.</p>
+          <h4>Example Request</h4>
+          <div class="code-block">curl -H "Authorization: Bearer $TOKEN" \
+  https://api.vox-lab.com/ai_analytics/USER/12345</div>
+          <h4>Potential Use</h4>
+          <p>Automated user profiling, content recommendation engine, user clustering by behavior, audience segmentation powered by AI.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/ai_analytics/custom/<span>{subject}</span>/<span>{subject_id}</span></span>
+          <span class="summary">Custom AI report</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>On-demand deep-dive analysis, custom investigation reports, executive-level user intelligence briefs.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/ai_analytics/<span>{subject}</span>/cosine_similarity/<span>{id1}</span>/<span>{id2}</span></span>
+          <span class="summary">Compare two subjects by embedding similarity</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Calculates cosine similarity between two subjects' embeddings. Score from 0 (unrelated) to 1 (identical behavior).</p>
+          <h4>Example Request</h4>
+          <div class="code-block">curl -H "Authorization: Bearer $TOKEN" \
+  https://api.vox-lab.com/ai_analytics/USER/cosine_similarity/12345/67890</div>
+          <h4>Potential Use</h4>
+          <p>Sock puppet detection, alternative account identification, user matching, lookalike audience building, bot network detection.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="section" id="reports">
+      <div class="section-header">
+        <h2>Reports</h2>
+        <span class="tag tag-ai">1 endpoint</span>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/reports/user/<span>{user_id}</span></span>
+          <span class="summary">Structured AI user report: demographics, interests, beliefs</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns a comprehensive structured report including: sex, language, occupation, age range, income range, locations, interests (with sub-interests and probabilities), beliefs (with sub-beliefs), political compass (left/right + authoritarian/libertarian), and bot detection.</p>
+          <h4>Example Request</h4>
+          <div class="code-block">curl -H "Authorization: Bearer $TOKEN" \
+  https://api.vox-lab.com/reports/user/12345</div>
+          <h4>Response Fields</h4>
+          <div class="response-fields">
+            <span class="field-name">sex</span><span class="field-type">string</span><span class="field-desc">male / female</span>
+            <span class="field-name">language</span><span class="field-type">string</span><span class="field-desc">ISO 639-1 code</span>
+            <span class="field-name">occupation</span><span class="field-type">string</span><span class="field-desc">Inferred occupation</span>
+            <span class="field-name">age_range</span><span class="field-type">[int, int]</span><span class="field-desc">Estimated min/max age</span>
+            <span class="field-name">income_range</span><span class="field-type">[int, int]</span><span class="field-desc">USD/year estimate</span>
+            <span class="field-name">locations</span><span class="field-type">string[]</span><span class="field-desc">Likely residences</span>
+            <span class="field-name">interests</span><span class="field-type">array</span><span class="field-desc">Interests with probabilities &amp; sub-interests</span>
+            <span class="field-name">beliefs</span><span class="field-type">array</span><span class="field-desc">Political/ideological beliefs</span>
+            <span class="field-name">left_right</span><span class="field-type">int</span><span class="field-desc">-10 (far-left) to 10 (far-right)</span>
+            <span class="field-name">is_bot</span><span class="field-type">boolean</span><span class="field-desc">Bot detection flag</span>
+          </div>
+          <h4>Potential Use</h4>
+          <p>Deep user intelligence, audience profiling at scale, ad targeting research, political analysis, influencer vetting, bot detection pipeline.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="section" id="search">
+      <div class="section-header">
+        <h2>Search</h2>
+        <span class="tag tag-search">4 endpoints</span>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/search/ai/users</span>
+          <span class="summary">AI-powered user search (semantic)</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Semantic search across users using AI embeddings. Returns similar users with reports, aliases, and channel URLs.</p>
+          <h4>Potential Use</h4>
+          <p>Finding users by description ("crypto traders in Russia"), lookalike audience building, lead generation, investigation support.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/search/ai/users/activity</span>
+          <span class="summary">Search users by activity patterns</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Finding active users in specific groups, identifying super-users, engagement-based targeting.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/search/text</span>
+          <span class="summary">Full-text message search</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Full-text search across all messages. Supports search by word or phrase, with ordering, date filtering, and group filtering. Returns messages with full context (user, group, URLs).</p>
+          <h4>Potential Use</h4>
+          <p>Content monitoring, keyword tracking, brand mention discovery, trending topic detection, evidence gathering.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/search/ai/raw/<span>{subject}</span></span>
+          <span class="summary">Raw AI embedding search</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Custom similarity search, building recommendation systems, advanced analytics pipelines.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRACKERS -->
+    <div class="section" id="trackers">
+      <div class="section-header">
+        <h2>Trackers</h2>
+        <span class="tag tag-tracker">3 endpoints</span>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/trackers/<span>{tracker_name}</span>/messages</span>
+          <span class="summary">Tracked messages by tracker</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Custom monitoring feeds, keyword/topic alerts, compliance monitoring, content aggregation.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/trackers/<span>{tracker_name}</span>/reactions</span>
+          <span class="summary">Tracked reactions by tracker</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Sentiment tracking, engagement monitoring, reaction-based alerts.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/trackers/<span>{tracker_name}</span>/stickers</span>
+          <span class="summary">Tracked sticker usage by tracker</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Sticker trend analysis, cultural expression tracking, community identity signals.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- STICKERS -->
+    <div class="section" id="stickers">
+      <div class="section-header">
+        <h2>Stickers</h2>
+        <span class="tag tag-tracker">3 endpoints</span>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-post">POST</span>
+          <span class="path">/stickers/usage</span>
+          <span class="summary">Get sticker usage for specific packs and users</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Example Request</h4>
+          <div class="code-block">curl -X POST -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"sticker_pack_ids": [123, 456], "user_ids": [789]}' \
+  https://api.vox-lab.com/stickers/usage</div>
+          <h4>Potential Use</h4>
+          <p>Sticker pack popularity analysis, user expression profiling, cultural trend tracking.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-post">POST</span>
+          <span class="path">/stickers/usage/by_regex</span>
+          <span class="summary">Search sticker usage by pack name regex</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Finding sticker packs by theme/pattern, trend discovery across sticker categories.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-post">POST</span>
+          <span class="path">/stickers/usage/stats</span>
+          <span class="summary">Sticker pack statistics</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns usage count, unique users, unique groups, first/last seen dates for sticker packs.</p>
+          <h4>Potential Use</h4>
+          <p>Pack popularity rankings, trend lifecycle analysis, community adoption metrics.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORTER -->
+    <div class="section" id="reporter">
+      <div class="section-header">
+        <h2>Reporter</h2>
+        <span class="tag tag-admin">7 endpoints</span>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/reporter/users</span>
+          <span class="summary">List processed users with AI reports</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns users that have been processed by the AI reporter, including their reports, demographics, interests, and occupation.</p>
+          <h4>Potential Use</h4>
+          <p>Batch user intelligence export, population-level analytics, report dashboard data source.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-post">POST</span>
+          <span class="path">/reporter/parse</span>
+          <span class="summary">Trigger message parsing</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>On-demand data processing, pipeline triggering, keeping data fresh.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/reporter/status</span>
+          <span class="summary">Processing pipeline status</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Queue monitoring, processing health dashboard, alerting on backlog.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-post">POST</span>
+          <span class="path">/reporter/admin/users</span>
+          <span class="summary">Get and save users (admin)</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Batch user processing, admin dashboard operations, data pipeline management.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-post">POST</span>
+          <span class="path">/reporter/admin/users_special</span>
+          <span class="summary">Get flagged/special users</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Returns users flagged for special reasons with probability scores and raw reports.</p>
+          <h4>Potential Use</h4>
+          <p>Risk assessment, threat detection, VIP identification, anomaly monitoring.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-post">POST</span>
+          <span class="path">/reporter/admin/parse</span>
+          <span class="summary">Admin parse trigger</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Administrative data reprocessing, force-refresh analytics.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/reporter/admin/tags_stats</span>
+          <span class="summary">Tag and cohort statistics</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Data quality monitoring, cohort analysis, pipeline health metrics.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div class="section" id="admin">
+      <div class="section-header">
+        <h2>Admin</h2>
+        <span class="tag tag-admin">5 endpoints</span>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-post">POST</span>
+          <span class="path">/admin/messages/insert</span>
+          <span class="summary">Bulk insert messages</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Bulk insert messages with full metadata: user, group, text, date, content type, reply chains, forwarding info, bot data, and button data.</p>
+          <h4>Potential Use</h4>
+          <p>Data migration, historical data import, real-time ingestion pipeline, backup restoration.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-post">POST</span>
+          <span class="path">/admin/users/insert</span>
+          <span class="summary">Bulk insert users</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>User database seeding, cross-platform user import, migration from other systems.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-post">POST</span>
+          <span class="path">/admin/groups/insert</span>
+          <span class="summary">Bulk insert groups</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Group database population, monitoring list setup, data migration.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-post">POST</span>
+          <span class="path">/admin/bot_migration</span>
+          <span class="summary">Trigger bot data migration</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>System maintenance, bot infrastructure migration.</p>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-post">POST</span>
+          <span class="path">/admin/change_ban_from_fast</span>
+          <span class="summary">Toggle ban from fast processing</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Potential Use</h4>
+          <p>Processing priority management, system load balancing.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- HEALTH -->
+    <div class="section" id="health">
+      <div class="section-header">
+        <h2>Health</h2>
+        <span class="tag tag-search">1 endpoint</span>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="method method-get">GET</span>
+          <span class="path">/ping</span>
+          <span class="summary">Health check (no auth required)</span>
+          <span class="arrow">&#9654;</span>
+        </div>
+        <div class="endpoint-body">
+          <h4>Description</h4>
+          <p>Simple health check endpoint. The only endpoint that doesn't require authentication.</p>
+          <h4>Example Request</h4>
+          <div class="code-block">curl https://api.vox-lab.com/ping</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POSSIBILITIES -->
+    <div class="section" id="possibilities">
+      <div class="section-header">
+        <h2>What You Can Build</h2>
+      </div>
+
+      <div class="potential">
+        <h4>1. User Intelligence Dashboard</h4>
+        <p>Combine /users/profile, /reports/user, /users/activity/* to build comprehensive user dossiers. Display demographics, interests, activity patterns, and AI-generated insights in a single view.</p>
+      </div>
+
+      <div class="potential">
+        <h4>2. Audience Analytics Platform</h4>
+        <p>Use /groups/members + /reports/user to profile entire group audiences. Aggregate demographics, interests, and beliefs across thousands of users to understand community composition.</p>
+      </div>
+
+      <div class="potential">
+        <h4>3. Bot Detection System</h4>
+        <p>Combine /users/activity/hourly (uniform hour distribution = bot), /reports/user (is_bot flag), and /ai_analytics/cosine_similarity (cluster similar bots) to identify and map bot networks.</p>
+      </div>
+
+      <div class="potential">
+        <h4>4. Content Monitoring &amp; Alerts</h4>
+        <p>Use /search/text for keyword monitoring, /trackers/* for real-time feeds, and /groups/posts/reactions for engagement tracking. Build alerting pipelines for brand mentions, threats, or trending topics.</p>
+      </div>
+
+      <div class="potential">
+        <h4>5. Semantic User Search Engine</h4>
+        <p>Leverage /search/ai/users to find users by natural language descriptions. "Crypto traders in Eastern Europe" or "Political activists interested in privacy" — the AI handles the matching.</p>
+      </div>
+
+      <div class="potential">
+        <h4>6. Social Graph Analysis</h4>
+        <p>Map relationships using /users/gifts, /groups/members overlap, /ai_analytics/cosine_similarity, and /users/activity/total. Visualize connection networks and influence pathways.</p>
+      </div>
+
+      <div class="potential">
+        <h4>7. Lookalike Audience Builder</h4>
+        <p>Start with known users, use /ai_analytics/cosine_similarity to find similar profiles, expand with /search/ai/users. Build targeted audience segments for marketing or research.</p>
+      </div>
+
+      <div class="potential">
+        <h4>8. Cross-Platform Intelligence</h4>
+        <p>The API supports Telegram, Slack, and HackerNews sources. Correlate user activity across platforms to build unified intelligence profiles.</p>
+      </div>
+
+      <div class="potential">
+        <h4>9. Political &amp; Belief Analysis</h4>
+        <p>Use /reports/user for political compass data (left_right, authoritarian_libertarian) and beliefs. Map ideological landscapes of communities at scale.</p>
+      </div>
+
+      <div class="potential">
+        <h4>10. Engagement Prediction Engine</h4>
+        <p>Combine activity patterns (/users/activity/*), group engagement (/groups/posts/reactions), and user interests (/reports/user) to predict which content will resonate with which audiences.</p>
+      </div>
+    </div>
+
+    <footer style="margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--text-dim); font-size: 0.75rem; text-align: center;">
+      VOX-LAB API v0.1.0 // Auth: Bearer token required on all endpoints except /ping // Sources: Telegram, Slack, HackerNews
+    </footer>
+  </div>
+
+  <script>
+    // Expand all on double-click header
+    document.querySelectorAll('.section-header').forEach(h => {
+      h.addEventListener('dblclick', () => {
+        const section = h.closest('.section');
+        const endpoints = section.querySelectorAll('.endpoint');
+        const allOpen = [...endpoints].every(e => e.classList.contains('open'));
+        endpoints.forEach(e => allOpen ? e.classList.remove('open') : e.classList.add('open'));
+      });
+    });
+  </script>
+</body>
+</html>
