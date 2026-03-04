@@ -11,7 +11,7 @@ module Growth
 
       {
         high_engagement_messages: top_messages(messages),
-        top_words: word_frequency(messages.where("engagement_score > ?", median_engagement(messages))),
+        top_words: word_frequency(messages),
         engagement_distribution: engagement_buckets(messages),
         avg_message_length: messages.where.not(content: nil).average("length(content)")&.round(0),
         total_messages: messages.count
@@ -33,12 +33,6 @@ module Growth
            .sort_by { |_, count| -count }
            .first(50)
            .to_h
-    end
-
-    def median_engagement(messages)
-      scores = messages.pluck(:engagement_score).compact.sort
-      return 0 if scores.empty?
-      scores[scores.length / 2] || 0
     end
 
     def engagement_buckets(messages)

@@ -1,7 +1,5 @@
 module Growth
   class GroupHarvester
-    MEMBER_SAMPLE_SIZE = 50
-
     # Ensure VoxLab error classes are loaded
     VoxLab::Client
 
@@ -13,7 +11,6 @@ module Growth
     def call
       harvest_metadata
       harvest_messages
-      harvest_members
       harvest_ai_analytics
     end
 
@@ -23,7 +20,7 @@ module Growth
       data = @client.group(@group.vox_group_id)
       @group.update!(
         name: data["name"],
-        description: data["description"],
+        description: data["about"],
         member_count: data["members_count"],
         group_type: data["type"],
         metadata: data
@@ -31,69 +28,41 @@ module Growth
     end
 
     def harvest_messages
-      data = @client.group_messages(@group.vox_group_id)
-      Array(data["messages"]).each do |msg|
-        @group.messages.find_or_initialize_by(vox_message_id: msg["id"]).tap do |m|
-          m.content = msg["text"]
-          m.posted_at = msg["date"]
-          m.reaction_count = msg["reactions_count"].to_i
-          m.reply_count = msg["replies_count"].to_i
-          m.engagement_score = calculate_engagement(msg)
-          m.metadata = msg
+      data = @client.group_messages(@group.vox_group_id,
+        messages_limit: 100, messages_min: 0, members_min: 0)
+      Array(data["posts"]).each_with_index do |text, idx|
+        next unless text.is_a?(String) && text.present?
+
+        @group.messages.find_or_initialize_by(
+          vox_message_id: "#{@group.vox_group_id}_post_#{idx}"
+        ).tap do |m|
+          m.content = text
+          m.engagement_score = estimate_engagement(text)
+          m.metadata = { source: "group_messages" }
           m.save!
         end
       end
-
-      harvest_reactions_for_top_messages
+    rescue VoxLab::ApiError
+      # group_messages may not be available for all groups
     end
 
-    def harvest_reactions_for_top_messages
-      @group.messages.by_engagement.limit(10).each do |message|
-        data = @client.post_reactions(@group.vox_group_id, message.vox_message_id)
-        store_reactions(message, data)
-      rescue VoxLab::ApiError
-        next
-      end
-    end
+    def estimate_engagement(text)
+      return 0.0 unless text.present?
 
-    def store_reactions(message, data)
-      return unless data.is_a?(Hash)
-
-      Array(data["reactions"]).each do |reaction|
-        message.reactions.find_or_initialize_by(emoji: reaction["emoji"]).tap do |r|
-          r.count = reaction["count"].to_i
-          r.time_series = reaction["time_series"]
-          r.save!
-        end
-      end
-    end
-
-    def harvest_members
-      data = @client.group_members(@group.vox_group_id)
-      members = Array(data["members"]).first(MEMBER_SAMPLE_SIZE)
-
-      members.each do |member_data|
-        user_id = member_data["user_id"]
-        next unless user_id
-
-        profile = MemberProfile.find_or_create_by!(vox_user_id: user_id)
-        @group.group_member_links.find_or_create_by!(member_profile: profile)
-
-        MemberProfileJob.perform_later(profile.id) if profile.demographics.blank?
-      end
+      score = 0.0
+      length = text.length
+      score += [ length / 100.0, 10.0 ].min
+      score += 5.0 if text.match?(/\*\*|__|```/)
+      score += 3.0 if text.lines.count > 5
+      score *= Math.log10([ @group.member_count.to_i, 10 ].max)
+      score.round(2)
     end
 
     def harvest_ai_analytics
-      data = @client.ai_analytics("group", @group.vox_group_id)
+      data = @client.ai_analytics("GROUP", @group.vox_group_id)
       @group.update!(metadata: (@group.metadata || {}).merge("ai_analytics" => data))
     rescue VoxLab::ApiError
       # AI analytics may not be available for all groups
-    end
-
-    def calculate_engagement(msg)
-      reactions = msg["reactions_count"].to_i
-      replies = msg["replies_count"].to_i
-      (reactions * 1.0) + (replies * 2.0)
     end
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_02_174405) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_04_153738) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -77,7 +77,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_02_174405) do
     t.integer "reaction_count", default: 0
     t.integer "reply_count", default: 0
     t.datetime "updated_at", null: false
-    t.bigint "vox_message_id", null: false
+    t.string "vox_message_id", null: false
     t.index ["discovered_group_id"], name: "index_messages_on_discovered_group_id"
     t.index ["engagement_score"], name: "index_messages_on_engagement_score"
     t.index ["vox_message_id"], name: "index_messages_on_vox_message_id"

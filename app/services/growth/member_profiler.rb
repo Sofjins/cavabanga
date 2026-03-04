@@ -30,7 +30,11 @@ module Growth
           income_range: data["income_range"]
         },
         interests: data["interests"],
-        beliefs: data["beliefs"],
+        beliefs: {
+          raw: data["beliefs"],
+          left_right: data["left_right"],
+          authoritarian_libertarian: data["authoritarian_libertarian"]
+        },
         is_bot: data["is_bot"] || false
       )
     end
@@ -46,7 +50,7 @@ module Growth
 
     def fetch_first_message
       data = @client.user_first_message_date(@profile.vox_user_id)
-      @profile.update!(first_message_date: data["date"])
+      @profile.update!(first_message_date: data["first_message_date"])
     rescue VoxLab::ApiError
       # Not all users have first message date
     end

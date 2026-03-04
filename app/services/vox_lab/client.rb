@@ -8,6 +8,8 @@ module VoxLab
         f.request :json
         f.response :json
         f.headers["Authorization"] = "Bearer #{api_key}"
+        f.options.timeout = 120
+        f.options.open_timeout = 10
       end
     end
 
@@ -86,8 +88,8 @@ module VoxLab
       get("/groups/#{group_id}/members")
     end
 
-    def group_messages(group_id)
-      get("/groups/#{group_id}/messages")
+    def group_messages(group_id, params = {})
+      get("/groups/#{group_id}/messages", params)
     end
 
     def post_reactions(group_id, post_id)

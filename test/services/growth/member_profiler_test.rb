@@ -30,7 +30,7 @@ class Growth::MemberProfilerTest < ActiveSupport::TestCase
     assert_equal "engineer", @profile.demographics["occupation"]
     assert_equal "50k-100k", @profile.demographics["income_range"]
     assert_equal [ "tech", "crypto" ], @profile.interests
-    assert_equal [ "libertarian" ], @profile.beliefs
+    assert_equal [ "libertarian" ], @profile.beliefs["raw"]
   end
 
   test "stores activity patterns from hourly and weekly responses" do
@@ -79,7 +79,7 @@ class Growth::MemberProfilerTest < ActiveSupport::TestCase
 
   test "stores first message date when available" do
     stub_client = build_stub_client(
-      first_message_data: { "date" => "2023-06-15" }
+      first_message_data: { "first_message_date" => "2023-06-15" }
     )
 
     Growth::MemberProfiler.new(@profile, client: stub_client).call

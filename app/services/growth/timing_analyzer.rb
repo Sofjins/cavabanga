@@ -30,8 +30,8 @@ module Growth
     def aggregate_hourly_activity(profiles)
       hourly = Array.new(24, 0)
       profiles.where.not(activity_hourly: nil).pluck(:activity_hourly).each do |data|
-        next unless data.is_a?(Hash) && data["hours"]
-        Array(data["hours"]).each { |h| hourly[h["hour"].to_i] += h["count"].to_i if h["hour"] }
+        next unless data.is_a?(Hash) && data["activities"]
+        Array(data["activities"]).each { |h| hourly[h["hour"].to_i] += h["count"].to_i if h["hour"] }
       end
       hourly.each_with_index.map { |count, hour| [ hour, count ] }.to_h
     end

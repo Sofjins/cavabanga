@@ -28,7 +28,7 @@ module Growth
       interest_counts = Hash.new(0)
       profiles.where.not(interests: nil).pluck(:interests).each do |interests|
         Array(interests).each do |i|
-          interest_counts[i["name"]] += 1 if i["name"]
+          interest_counts[i["interest"]] += 1 if i["interest"]
         end
       end
       interest_counts.sort_by { |_, v| -v }.first(20).to_h
@@ -45,8 +45,8 @@ module Growth
       location_counts = Hash.new(0)
       profiles.where.not(demographics: nil).pluck(:demographics).each do |demo|
         Array(demo["locations"]).each do |loc|
-          country = loc["country"]
-          location_counts[country] += 1 if country
+          location = loc.is_a?(Hash) ? loc["country"] : loc
+          location_counts[location] += 1 if location.present?
         end
       end
       location_counts.sort_by { |_, v| -v }.first(15).to_h
@@ -58,7 +58,7 @@ module Growth
       profiles.where.not(beliefs: nil).pluck(:beliefs).each do |b|
         next unless b.is_a?(Hash)
         lr_values << b["left_right"].to_f if b["left_right"]
-        al_values << b["auth_lib"].to_f if b["auth_lib"]
+        al_values << b["authoritarian_libertarian"].to_f if b["authoritarian_libertarian"]
       end
 
       {
